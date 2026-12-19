@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src blob: data: https://smiura6.github.io/photoframe/favicon.png https://smiura6.github.io/photoframe/favicon.ico; script-src 'sha256-L7U7ODq24nYBSFLCSCWpBu+L90h8G+eBwvdN8DB6E+4='; style-src 'sha256-dRd3GC8w988MjeH42AOGSMvgu32kZPZvUAXn0Ti73Y8='; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src blob: data: https://smiura6.github.io/photoframe/favicon.png https://smiura6.github.io/photoframe/favicon.ico; script-src 'sha256-L7U7ODq24nYBSFLCSCWpBu+L90h8G+eBwvdN8DB6E+4='; style-src 'sha256-BNKBNzbe3uXJia9rAk6Gq+4FLdKcLFitQOcLE6/hXsQ='; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none';">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <link rel="icon" type="image/png" sizes="128x128" href="https://smiura6.github.io/photoframe/favicon.png">
@@ -32,6 +32,7 @@ button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7
 #frame.immersive{grid-template-rows:minmax(0,1fr);background:#000}
 #frame.immersive header{display:none}
 #frame.immersive #stage{background:#000}
+#frame.immersive #photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
 #exit{display:none;position:absolute;right:12px;top:12px;z-index:4;background:#181b20e8;opacity:0;transition:opacity .2s}
 #frame.immersive #exit{display:inline-flex}
 #frame.immersive.controls #exit,#exit:hover,#exit:focus-visible{opacity:1}
