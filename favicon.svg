@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="PhotoFrame">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#233B56"/><stop offset="1" stop-color="#101C32"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#71BFC5"/><stop offset="1" stop-color="#B4E0DB"/>
+    </linearGradient>
+    <clipPath id="view"><rect x="19" y="19" width="90" height="90" rx="15"/></clipPath>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="28" fill="url(#body)"/>
+  <rect x="12" y="12" width="104" height="104" rx="22" fill="#F3F6F2"/>
+  <g clip-path="url(#view)">
+    <rect x="19" y="19" width="90" height="90" fill="url(#sky)"/>
+    <circle cx="85" cy="41" r="12" fill="#FFE5A2"/>
+    <path d="M15 86 50 43l26 36 17-20 25 31v23H15Z" fill="#3D7F88"/>
+    <path d="m34 63 16-20 15 21-10-5-5 5-5-6z" fill="#DBEFEB"/>
+    <path d="m13 100 30-28 24 21 17-15 32 23v16H13Z" fill="#19575F"/>
+    <path d="M19 103c16-7 27-7 41-2s30 5 49-3v11H19Z" fill="#153D4A"/>
+  </g>
+</svg>
