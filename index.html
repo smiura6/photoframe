@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src blob: data:; script-src 'sha256-L7U7ODq24nYBSFLCSCWpBu+L90h8G+eBwvdN8DB6E+4='; style-src 'sha256-dRd3GC8w988MjeH42AOGSMvgu32kZPZvUAXn0Ti73Y8='; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none';">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhotoFrame</title>
+<style>
+:root{color-scheme:dark;font-family:"Segoe UI","Yu Gothic UI",Meiryo,sans-serif;background:#111315;color:#f0f2f4}
+*{box-sizing:border-box}body{margin:0;overflow:hidden}
+#frame{height:100vh;height:100dvh;position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);background:#111315;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1b1e22;border-bottom:1px solid #363b42;flex-wrap:wrap;z-index:2}
+button{font:inherit;font-size:13px;font-weight:600;color:#e9edf0;background:#282d33;border:1px solid #414850;border-radius:8px;padding:9px 13px;cursor:pointer;display:inline-flex;gap:7px;align-items:center;white-space:nowrap}
+button:hover{background:#373e46}button:focus-visible{outline:2px solid #a9d8ff;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.primary{background:#e6eaf0;color:#20242a;border-color:#e6eaf0}.primary:hover{background:#fff}
+#filename{font-size:12px;color:#aab1bb;flex:1;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#stage{position:relative;min-height:0;min-width:0;display:grid;place-items:center;overflow:hidden;background:#101113}
+#photo{display:none;width:100%;height:100%;object-fit:contain;min-height:0;min-width:0;user-select:none}
+#empty{display:grid;justify-items:center;text-align:center;gap:14px;padding:26px;color:#aeb6bf}
+#empty .placeholder{width:72px;height:72px;background:#20242a;border:1px solid #3b424a;border-radius:20px;display:grid;place-items:center}
+#empty svg{width:32px;height:32px;stroke:#9ca9b7;fill:none;stroke-width:1.4}
+#empty h1{font-size:20px;color:#e7eaf0;font-weight:600;margin:4px 0 0}
+#empty p{font-size:13px;margin:0;line-height:1.6}
+#frame.loaded #photo{display:block}#frame.loaded #empty{display:none}
+#frame.dragging #stage::after{content:"ここに画像をドロップ";position:absolute;inset:12px;border:2px dashed #b9d9f6;border-radius:12px;display:grid;place-items:center;background:#182c3de8;color:#fff;font-size:18px;pointer-events:none}
+#frame.immersive{grid-template-rows:minmax(0,1fr);background:#000}
+#frame.immersive header{display:none}
+#frame.immersive #stage{background:#000}
+#exit{display:none;position:absolute;right:12px;top:12px;z-index:4;background:#181b20e8;opacity:0;transition:opacity .2s}
+#frame.immersive #exit{display:inline-flex}
+#frame.immersive.controls #exit,#exit:hover,#exit:focus-visible{opacity:1}
+#notice{position:absolute;z-index:5;bottom:16px;left:50%;transform:translateX(-50%);max-width:90%;background:#292e36;border:1px solid #4a505a;border-radius:9px;font-size:13px;padding:10px 14px;text-align:center;display:none}
+#notice.visible{display:block}
+@media(max-width:420px){header{padding:8px;gap:6px}button{padding:8px;font-size:12px}#filename{flex-basis:100%}}
+</style>
+</head>
+<body>
+<main id="frame">
+<header>
+  <button class="primary" id="choose" type="button"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3zM3 7V4h7l2 3h7v2"/></svg>画像を選択</button>
+  <button id="fullscreen" type="button" disabled><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg>全画面表示</button>
+  <span id="filename"></span>
+</header>
+<input id="file" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,.svg,.ico" hidden>
+<section id="stage" aria-label="画像表示">
+  <div id="empty">
+    <div class="placeholder"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg></div>
+    <h1>写真を表示</h1>
+    <p>画像を選択するか、ここにドラッグ＆ドロップ</p>
+    <button type="button" class="primary" id="emptyChoose">画像を選択</button>
+  </div>
+  <img id="photo" alt="選択した画像" draggable="false">
+</section>
+<button id="exit" type="button"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m12 6h-6V3M9 21v-6H3m12 6v-6h6"/></svg>全画面を終了</button>
+<div id="notice" role="status"></div>
+</main>
+<script>
+'use strict';
+const frame=document.getElementById('frame'), input=document.getElementById('file'),
+photo=document.getElementById('photo'), stage=document.getElementById('stage'),
+full=document.getElementById('fullscreen'), exit=document.getElementById('exit'),
+filename=document.getElementById('filename'), notice=document.getElementById('notice');
+let currentURL=null, pendingURL=null, controlsTimer, noticeTimer, immersive=false, generation=0, dragDepth=0;
+function message(text){
+  notice.textContent=text;notice.classList.add('visible');clearTimeout(noticeTimer);
+  noticeTimer=setTimeout(()=>notice.classList.remove('visible'),4000);
+}
+function choose(){input.value='';input.click()}
+document.getElementById('choose').addEventListener('click',choose);
+document.getElementById('emptyChoose').addEventListener('click',choose);
+function showFile(file){
+  if(!file)return;
+  if(file.type && !file.type.startsWith('image/') && !/\.(jpe?g|png|webp|gif|bmp|avif|svg|ico)$/i.test(file.name)){
+    message('画像ファイルを選択してください。');return;
+  }
+  const seq=++generation;
+  if(pendingURL)URL.revokeObjectURL(pendingURL);
+  const url=URL.createObjectURL(file);pendingURL=url;
+  const probe=new Image();
+  probe.onload=()=>{
+    if(seq!==generation)return;
+    if(currentURL)URL.revokeObjectURL(currentURL);
+    currentURL=url;pendingURL=null;photo.src=url;
+    filename.textContent=file.name;filename.title=file.name;
+    frame.classList.add('loaded');full.disabled=false;
+  };
+  probe.onerror=()=>{
+    if(seq!==generation)return;
+    URL.revokeObjectURL(url);pendingURL=null;
+    message('画像を読み込めません。JPEG・PNGなどの形式をお試しください。');
+  };
+  probe.src=url;
+}
+input.addEventListener('change',()=>showFile(input.files[0]));
+function reveal(){
+  if(!immersive)return;
+  frame.classList.add('controls');clearTimeout(controlsTimer);
+  controlsTimer=setTimeout(()=>frame.classList.remove('controls'),2300);
+}
+function setImmersive(value){
+  immersive=value;frame.classList.toggle('immersive',value);
+  if(value)reveal();else {clearTimeout(controlsTimer);frame.classList.remove('controls');}
+}
+async function enterFull(){
+  if(!currentURL||immersive)return;
+  setImmersive(true);
+  try{
+    if(!frame.requestFullscreen)throw new Error('Fullscreen unavailable');
+    await frame.requestFullscreen();
+  }catch{
+    // Fullscreen API is unavailable; keep the current view filled without a notice.
+  }
+}
+async function leaveFull(){
+  setImmersive(false);
+  if(document.fullscreenElement)try{await document.exitFullscreen()}catch{}
+  full.focus();
+}
+function toggle(){return immersive?leaveFull():enterFull()}
+full.addEventListener('click',enterFull);
+exit.addEventListener('click',leaveFull);
+document.addEventListener('fullscreenchange',()=>{
+  if(document.fullscreenElement===frame){setImmersive(true)}
+  else if(immersive){setImmersive(false);full.focus()}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&immersive){e.preventDefault();leaveFull()}
+  if(e.key.toLowerCase()==='f'&&currentURL&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();toggle()}
+});
+stage.addEventListener('dblclick',toggle);
+frame.addEventListener('pointermove',reveal);
+frame.addEventListener('pointerdown',reveal);
+function hasFiles(e){return Array.from(e.dataTransfer?.types||[]).includes('Files')}
+frame.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth++;frame.classList.add('dragging')});
+frame.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
+frame.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)frame.classList.remove('dragging')});
+frame.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth=0;frame.classList.remove('dragging');showFile(e.dataTransfer.files[0])});
+</script>
+</body>
+</html>
